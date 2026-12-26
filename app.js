@@ -163,7 +163,76 @@ async function subway() {
 }
 // --- end subway ---
 
+// --- news: top 5 headlines, NYT or Tech (Hacker News); Left/Right on the remote switches ---
+const httpsUrl = u => { try { const x = new URL(u); return x.protocol === 'https:' ? x.href : ''; } catch { return ''; } };
+const NEWS = {
+  NYT: async () => {
+    const r = await fetch('https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml'); if (!r.ok) throw new Error('nyt');
+    const x = new DOMParser().parseFromString(await r.text(), 'text/xml');
+    return [...x.querySelectorAll('item')].map(i => ({t: i.querySelector('title')?.textContent, u: i.querySelector('link')?.textContent}));
+  },
+  Tech: async () => {
+    const HN = 'https://hacker-news.firebaseio.com/v0/';
+    const ids = (await (await fetch(HN + 'topstories.json')).json()).slice(0, 8);
+    const items = await Promise.all(ids.map(async id => (await fetch(`${HN}item/${id}.json`)).json()));
+    return items.map(i => ({t: i?.title, u: i?.url || `https://news.ycombinator.com/item?id=${i?.id}`}));
+  },
+};
+let src = 'NYT';
+async function news() {
+  const name = src, box = $('headlines');
+  document.querySelectorAll('#news button').forEach(b => b.classList.toggle('on', b.id === 'b-' + name));
+  try {
+    const list = (await NEWS[name]()).map(i => ({t: (i.t || '').trim(), u: httpsUrl(i.u)})).filter(i => i.t && i.u).slice(0, 5);
+    if (name !== src) return; // user switched while loading
+    if (!list.length) throw new Error('empty');
+    box.className = '';
+    box.replaceChildren(...list.map(i => { const a = document.createElement('a'); a.href = i.u; a.rel = 'noopener noreferrer'; a.textContent = i.t; return a; }));
+  } catch {
+    if (name === src) { box.className = 'err'; box.textContent = 'Headlines unavailable. Retrying…'; }
+  }
+}
+const setSrc = n => { src = n; news(); };
+$('b-NYT').onclick = () => setSrc('NYT');
+$('b-Tech').onclick = () => setSrc('Tech');
+
+// --- art: one public-domain Met highlight per New York day ---
+const MET = 'https://collectionapi.metmuseum.org/public/collection/';
+let artDay = '';
+async function art() {
+  const day = new Date().toLocaleDateString('en-CA', {timeZone: TZ});
+  if (day === artDay) return;
+  const box = $('artbox');
+  try {
+    const ids = (await (await fetch(MET + 'v1.1/search?isHighlight=true&hasImages=true&q=painting')).json()).objectIDs;
+    const n = Math.floor(Date.parse(day) / 864e5);
+    for (let k = 0; k < 10; k++) { // skip anything without a public-domain image
+      const o = await (await fetch(`${MET}v1/objects/${ids[(n + k) % ids.length]}`)).json();
+      const img = httpsUrl(o.primaryImageSmall), link = httpsUrl(o.objectURL);
+      if (!o.isPublicDomain || !new URL(img || 'https://x').hostname.endsWith('.metmuseum.org') || !link) continue;
+      const a = document.createElement('a'), im = document.createElement('img'), cap = document.createElement('div');
+      a.href = link; a.rel = 'noopener noreferrer'; im.src = img; im.alt = o.title;
+      cap.className = 'cap'; cap.textContent = [o.title, o.artistDisplayName, 'The Met'].filter(Boolean).join(' · ');
+      a.append(im, cap); box.className = ''; box.replaceChildren(a); artDay = day; return;
+    }
+    throw new Error('none');
+  } catch { box.className = 'err'; box.textContent = 'Artwork unavailable. Retrying…'; }
+}
+
+// Remote: Left/Right switch news source, Up/Down move focus through links, Select opens.
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') setSrc('NYT');
+  else if (e.key === 'ArrowRight') setSrc('Tech');
+  else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const f = [...document.querySelectorAll('#news button, #news a, #art a')], i = f.indexOf(document.activeElement);
+    f[Math.max(0, Math.min(f.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))]?.focus();
+  } else return;
+  e.preventDefault();
+});
+
 tick(); setInterval(tick, 1000);
 weather(); setInterval(weather, 15 * 60e3);
 if (STATION) { $('station').textContent = `${STATION.name} → ${STATION.to}`; subway(); setInterval(subway, 30e3); }
 else $('subway').textContent = 'Subway not set up on this device.';
+news(); setInterval(news, 10 * 60e3);
+art(); setInterval(art, 60 * 60e3);
