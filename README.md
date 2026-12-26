@@ -1,8 +1,8 @@
 # Living Room Dashboard
 
-A full-screen web page for a Fire TV. It shows the time, New York City weather, chores and commute times over a sky that follows the sun. You can swap the sky for a picture from a gallery by typing or speaking a command.
+A full-screen web page for a Fire TV. It shows the time, New York City weather and commute times over a sky that follows the sun. You can swap the sky for a picture from a gallery by typing or speaking a command.
 
-**Status:** step 1 built (clock, weather, chores, sky). The rest is planned.
+**Status:** step 1 built (clock, weather, sky). The rest is planned.
 
 ## Where it lives
 
@@ -18,7 +18,6 @@ The page is static, meaning there is no server of our own to run. No home comput
 |---|---|---|
 | Clock | Time and date, New York time | The TV's clock |
 | Weather | Current conditions, next hours, next days | Open-Meteo (no key needed) |
-| Chores | Today's list, which can be ticked off with the remote | `chores.json` |
 | Commute | Minutes to work, and when that was last checked | `commute.json`, made by a scheduled job |
 | Background | Sky that changes with sunrise and sunset | Calculated in the page |
 | Picture | A gallery image in place of the sky, on request | `gallery.json` and `images/` |
@@ -56,8 +55,7 @@ Set up Silk so the dashboard is what appears, by leaving it as the open tab.
 | "picture of the beach" | Shows a gallery image tagged `beach` |
 | "next picture" | Shows another image with the same tag |
 | "show the sky" | Goes back to the changing sky |
-| "show chores" / "hide chores" | Shows or hides the chore list |
-| "show commute" / "hide commute" | Shows or hides commute times |
+| | "show commute" / "hide commute" | Shows or hides commute times |
 | "default display" | Resets everything |
 
 If nothing matches, the page says so and lists the tags it does have.
@@ -123,25 +121,16 @@ Assume anyone can read everything in this repository and on the live page. Keep 
 living-room-dashboard/
 ├── README.md
 ├── index.html              the dashboard
-├── chores.json             chore list
+├── app.js                  dashboard logic
 ├── gallery.json            picture list and tags
 ├── images/                 gallery pictures
 └── .github/workflows/
     └── publish.yml         gets commute times, publishes the site
 ```
 
-Example `chores.json`:
-
-```json
-[
-  { "name": "Take out recycling", "days": ["Tue"] },
-  { "name": "Water the plants", "days": ["Wed", "Sun"] }
-]
-```
-
 ## Build plan
 
-- [x] **1. Basics:** clock, weather, chores and sky (GitHub Pages not enabled yet)
+- [x] **1. Basics:** clock, weather and sky (GitHub Pages not enabled yet)
 - [ ] **2. TV check:** readability, remote control, screensaver, opening by voice
 - [ ] **3. Gallery and command box**
 - [ ] **4. Commute times**
@@ -152,3 +141,7 @@ Example `chores.json`:
 - Fire TV model
 - Commute by car, subway or something else
 - Which pictures go in the gallery
+
+## Checks and merging
+
+Every pull request runs lint, a secret scan (gitleaks) and CodeQL. `master` is protected: changes go through a pull request with passing checks, and only the repo owner merges.
