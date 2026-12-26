@@ -79,13 +79,31 @@ function nyOffset() {
   return p === 'GMT' ? 'Z' : p.slice(3);
 }
 
-// --- subway: next Manhattan-bound trains from Queensboro Plaza (live MTA GTFS-realtime, no key) ---
-// 718S = 7 toward Hudson Yards, R09S = N/W toward Manhattan (checked against trip end stops)
+// --- subway: next trains from STATION (live MTA GTFS-realtime, no key) ---
+// The station is NOT in this public repo. Open the page once as  <site-url>/#<code>  and it is
+// saved in this browser only (localStorage). <code> = base64url of JSON like
+// {"name":"...","to":"...","lines":[{"name":"1","feed":"gtfs","stop":"101S","routes":["1"],"color":"#b933ad","text":"#fff"}]}
+// `stop` = MTA stop id + direction letter (stops.txt). Feeds: gtfs (1-7,S), gtfs-ace, gtfs-bdfm,
+// gtfs-nqrw, gtfs-l, gtfs-g, gtfs-jz, gtfs-si.
+const str = (v, max = 40) => typeof v === 'string' && v.length > 0 && v.length <= max;
+const hex = v => typeof v === 'string' && /^#[0-9a-f]{3,6}$/i.test(v);
+function loadStation() {
+  try {
+    if (location.hash.length > 1) { // hash never reaches a server; strip it so it is not left in the address bar
+      const code = location.hash.slice(1).replace(/-/g, '+').replace(/_/g, '/');
+      localStorage.station = new TextDecoder().decode(Uint8Array.from(atob(code), c => c.charCodeAt(0)));
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    const st = JSON.parse(localStorage.station);
+    const ok = str(st.name) && str(st.to) && Array.isArray(st.lines) && st.lines.length > 0 && st.lines.length <= 6 && st.lines.every(L =>
+      str(L.name, 8) && /^gtfs(-[a-z]+)?$/.test(L.feed) && /^[A-Z0-9]+[NS]$/.test(L.stop)
+      && Array.isArray(L.routes) && L.routes.every(r => str(r, 3)) && hex(L.color) && hex(L.text));
+    return ok ? st : null;
+  } catch { return null; }
+}
+const STATION = loadStation();
+const LINES = STATION ? STATION.lines : [];
 const MTA = 'https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2F';
-const LINES = [
-  {name: '7', feed: 'gtfs', stop: '718S', routes: ['7'], cls: 'l7'},
-  {name: 'N/W', feed: 'gtfs-nqrw', stop: 'R09S', routes: ['N', 'W'], cls: 'lnw'},
-];
 // Minimal protobuf reader: just enough for GTFS-realtime trip updates.
 function varint(b, i) { let v = 0, m = 1, c; do { c = b[i++]; v += (c & 127) * m; m *= 128; } while (c & 128); return [v, i]; }
 function* fields(b, i = 0, end = b.length) {
@@ -130,9 +148,15 @@ async function subway() {
       const r = await fetch(MTA + L.feed); if (!r.ok) throw new Error('mta');
       const next = arrivals(new Uint8Array(await r.arrayBuffer()), L.stop, L.routes)
         .filter(t => t * 1000 > Date.now() - 30e3).slice(0, 3);
-      return `<div class="row"><span class="badge ${L.cls}">${L.name}</span><span>${next.length ? next.map(mins).join(' · ') : 'No trains listed'}</span></div>`;
+      return [L, next];
     }));
-    $('subway').className = ''; $('subway').innerHTML = rows.join('');
+    $('subway').className = ''; $('subway').replaceChildren(...rows.map(([L, next]) => {
+      const row = document.createElement('div'), badge = document.createElement('span'), t = document.createElement('span');
+      row.className = 'row'; badge.className = 'badge'; badge.textContent = L.name;
+      badge.style.background = L.color; badge.style.color = L.text;
+      t.textContent = next.length ? next.map(mins).join(' · ') : 'No trains listed';
+      row.append(badge, t); return row;
+    }));
   } catch {
     $('subway').className = 'err'; $('subway').textContent = 'Subway times unavailable. Retrying…';
   }
@@ -141,4 +165,5 @@ async function subway() {
 
 tick(); setInterval(tick, 1000);
 weather(); setInterval(weather, 15 * 60e3);
-subway(); setInterval(subway, 30e3);
+if (STATION) { $('station').textContent = `${STATION.name} → ${STATION.to}`; subway(); setInterval(subway, 30e3); }
+else $('subway').textContent = 'Subway not set up on this device.';
