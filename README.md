@@ -19,6 +19,8 @@ The page is static, meaning there is no server of our own to run. No home comput
 | Clock | Time and date, New York time | The TV's clock |
 | Weather | Current conditions, next hours, next days | Open-Meteo (no key needed) |
 | Subway | Next 3 trains per line at a station you choose (kept private, see below) | MTA live feeds (no key needed) |
+| News | Top 5 headlines, NYT or Tech (Hacker News); Left/Right on the remote switches | NYT RSS, Hacker News API |
+| Art | One public-domain painting per day, linked to its Met page | Met Museum Open Access API |
 | Background | Sky that changes with sunrise and sunset | Calculated in the page |
 | Picture | A gallery image in place of the sky, on request | `gallery.json` and `images/` |
 
