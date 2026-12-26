@@ -1,6 +1,6 @@
 # Living Room Dashboard
 
-A full-screen web page for a Fire TV. It shows the time, New York City weather and commute times over a sky that follows the sun. You can swap the sky for a picture from a gallery by typing or speaking a command.
+A full-screen web page for a Fire TV. It shows the time, New York City weather and subway times over a sky that follows the sun. You can swap the sky for a picture from a gallery by typing or speaking a command.
 
 **Status:** step 1 built (clock, weather, sky). The rest is planned.
 
@@ -18,7 +18,7 @@ The page is static, meaning there is no server of our own to run. No home comput
 |---|---|---|
 | Clock | Time and date, New York time | The TV's clock |
 | Weather | Current conditions, next hours, next days | Open-Meteo (no key needed) |
-| Commute | Minutes to work, and when that was last checked | `commute.json`, made by a scheduled job |
+| Subway | Next 3 Manhattan-bound 7 and N/W trains at Queensboro Plaza | MTA live feeds (no key needed) |
 | Background | Sky that changes with sunrise and sunset | Calculated in the page |
 | Picture | A gallery image in place of the sky, on request | `gallery.json` and `images/` |
 
@@ -55,7 +55,7 @@ Set up Silk so the dashboard is what appears, by leaving it as the open tab.
 | "picture of the beach" | Shows a gallery image tagged `beach` |
 | "next picture" | Shows another image with the same tag |
 | "show the sky" | Goes back to the changing sky |
-| | "show commute" / "hide commute" | Shows or hides commute times |
+| | "show subway" / "hide subway" | Shows or hides subway times |
 | "default display" | Resets everything |
 
 If nothing matches, the page says so and lists the tags it does have.
@@ -75,37 +75,9 @@ Pictures go in `images/` and are described in `gallery.json`:
 
 Only pictures in this list can be shown. Use pictures you took or have permission to publish.
 
-## Commute times without publishing addresses
+## Subway times
 
-Home address, work address and maps key are **never** written in this repository. They are stored as encrypted GitHub Actions secrets:
-
-| Secret | Contents |
-|---|---|
-| `MAPS_API_KEY` | Key from the maps service |
-| `HOME_LOCATION` | Starting point |
-| `WORK_LOCATION` | Destination |
-
-How it works:
-
-1. A scheduled GitHub job reads the secrets.
-2. It asks the maps service for the current travel time.
-3. It publishes only the result, for example:
-
-```json
-{ "label": "Work", "minutes": 34, "checkedAt": "2027-01-04T08:10:00-05:00" }
-```
-
-Safeguards:
-
-- Use a nearby intersection or station instead of an exact address
-- Never print locations, routes or the maps service's reply in the job log, because logs of a public repository are public
-- Don't publish street names, distance or route
-- Publish the result with the site instead of committing it, so no history builds up
-- Limit the maps key to the one service it needs, and set a spending cap
-
-Scheduled jobs can run late, so the page always shows when the time was checked.
-
-**Subway option:** showing service status for chosen lines would need no addresses at all, though it would publish which lines you follow.
+The page reads the MTA's public GTFS-realtime feeds directly (no key, no addresses, no secrets). Queensboro Plaza, Manhattan-bound only: the 7 (stop `718S`) and N/W together (stop `R09S`). Lines and stops are set in `LINES` in `app.js`. Times refresh every 30 seconds.
 
 ## What is public
 
@@ -125,7 +97,7 @@ living-room-dashboard/
 ├── gallery.json            picture list and tags
 ├── images/                 gallery pictures
 └── .github/workflows/
-    └── publish.yml         gets commute times, publishes the site
+    └── ci.yml              lint, secret scan, CodeQL
 ```
 
 ## Build plan
@@ -133,13 +105,12 @@ living-room-dashboard/
 - [x] **1. Basics:** clock, weather and sky (GitHub Pages not enabled yet)
 - [ ] **2. TV check:** readability, remote control, screensaver, opening by voice
 - [ ] **3. Gallery and command box**
-- [ ] **4. Commute times**
+- [x] **4. Subway times** (live, no secrets)
 - [ ] **5. Optional:** private Alexa skill for hands-free commands
 
 ## Still to decide
 
 - Fire TV model
-- Commute by car, subway or something else
 - Which pictures go in the gallery
 
 ## Checks and merging

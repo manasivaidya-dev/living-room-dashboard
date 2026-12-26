@@ -79,5 +79,66 @@ function nyOffset() {
   return p === 'GMT' ? 'Z' : p.slice(3);
 }
 
+// --- subway: next Manhattan-bound trains from Queensboro Plaza (live MTA GTFS-realtime, no key) ---
+// 718S = 7 toward Hudson Yards, R09S = N/W toward Manhattan (checked against trip end stops)
+const MTA = 'https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2F';
+const LINES = [
+  {name: '7', feed: 'gtfs', stop: '718S', routes: ['7'], cls: 'l7'},
+  {name: 'N/W', feed: 'gtfs-nqrw', stop: 'R09S', routes: ['N', 'W'], cls: 'lnw'},
+];
+// Minimal protobuf reader: just enough for GTFS-realtime trip updates.
+function varint(b, i) { let v = 0, m = 1, c; do { c = b[i++]; v += (c & 127) * m; m *= 128; } while (c & 128); return [v, i]; }
+function* fields(b, i = 0, end = b.length) {
+  while (i < end) {
+    let t, n; [t, i] = varint(b, i);
+    const f = Math.floor(t / 8), w = t % 8;
+    if (w === 0) { [n, i] = varint(b, i); yield {f, v: n}; }
+    else if (w === 2) { [n, i] = varint(b, i); yield {f, s: i, e: i + n}; i += n; }
+    else if (w === 1) i += 8;
+    else if (w === 5) i += 4;
+    else throw new Error('bad protobuf');
+  }
+}
+// Returns arrival times (unix seconds) at `stop` for `routes`, soonest first.
+function arrivals(b, stop, routes) {
+  const text = x => new TextDecoder().decode(b.subarray(x.s, x.e)), out = [];
+  for (const ent of fields(b)) {
+    if (ent.f !== 2) continue;
+    for (const tu of fields(b, ent.s, ent.e)) {
+      if (tu.f !== 3) continue;
+      let route = '', time = 0;
+      for (const p of fields(b, tu.s, tu.e)) {
+        if (p.f === 1) for (const z of fields(b, p.s, p.e)) { if (z.f === 5) route = text(z); }
+        if (p.f === 2) { // stop_time_update
+          let id = '', arr = 0, dep = 0;
+          for (const z of fields(b, p.s, p.e)) {
+            if (z.f === 4) id = text(z);
+            if (z.f === 2 || z.f === 3) for (const q of fields(b, z.s, z.e)) if (q.f === 2) { if (z.f === 2) arr = q.v; else dep = q.v; }
+          }
+          if (id === stop) time = arr || dep;
+        }
+      }
+      if (time && routes.includes(route)) out.push(time);
+    }
+  }
+  return out.sort((a, c) => a - c);
+}
+const mins = t => { const m = Math.round((t * 1000 - Date.now()) / 6e4); return m < 1 ? 'Now' : m + ' min'; };
+async function subway() {
+  try {
+    const rows = await Promise.all(LINES.map(async L => {
+      const r = await fetch(MTA + L.feed); if (!r.ok) throw new Error('mta');
+      const next = arrivals(new Uint8Array(await r.arrayBuffer()), L.stop, L.routes)
+        .filter(t => t * 1000 > Date.now() - 30e3).slice(0, 3);
+      return `<div class="row"><span class="badge ${L.cls}">${L.name}</span><span>${next.length ? next.map(mins).join(' · ') : 'No trains listed'}</span></div>`;
+    }));
+    $('subway').className = ''; $('subway').innerHTML = rows.join('');
+  } catch {
+    $('subway').className = 'err'; $('subway').textContent = 'Subway times unavailable. Retrying…';
+  }
+}
+// --- end subway ---
+
 tick(); setInterval(tick, 1000);
 weather(); setInterval(weather, 15 * 60e3);
+subway(); setInterval(subway, 30e3);
