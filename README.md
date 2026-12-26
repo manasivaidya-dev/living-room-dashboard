@@ -77,7 +77,7 @@ Only pictures in this list can be shown. Use pictures you took or have permissio
 
 ## Subway times
 
-The page reads the MTA's public GTFS-realtime feeds directly (no key, no addresses, no secrets). Queensboro Plaza, Manhattan-bound only: the 7 (stop `718S`) and N/W together (stop `R09S`). Lines and stops are set in `LINES` in `app.js`. Times refresh every 30 seconds.
+The page reads the MTA's public GTFS-realtime feeds directly (no key, no addresses, no secrets). Queensboro Plaza, Manhattan-bound only: the 7 (stop `718S`) and N/W together (stop `R09S`). The station is the `STATION` variable at the top of the subway section in `app.js`: change its name, direction label and stop ids to show another stop. Times refresh every 30 seconds.
 
 ## What is public
 

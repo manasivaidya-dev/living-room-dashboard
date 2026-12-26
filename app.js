@@ -79,13 +79,20 @@ function nyOffset() {
   return p === 'GMT' ? 'Z' : p.slice(3);
 }
 
-// --- subway: next Manhattan-bound trains from Queensboro Plaza (live MTA GTFS-realtime, no key) ---
-// 718S = 7 toward Hudson Yards, R09S = N/W toward Manhattan (checked against trip end stops)
+// --- subway: next trains from STATION (live MTA GTFS-realtime, no key) ---
+// Change STATION to show another stop. Stop ids are in the MTA's stops.txt; `stop` includes the
+// direction letter (N/S) for the way you want to go. Feeds: gtfs (1-7,S), gtfs-ace, gtfs-bdfm,
+// gtfs-nqrw, gtfs-l, gtfs-g, gtfs-jz, gtfs-si.
+const STATION = {
+  name: 'Queensboro Plaza',
+  to: 'Manhattan',
+  lines: [
+    {name: '7', feed: 'gtfs', stop: '718S', routes: ['7'], cls: 'l7'}, // 718S = toward Hudson Yards
+    {name: 'N/W', feed: 'gtfs-nqrw', stop: 'R09S', routes: ['N', 'W'], cls: 'lnw'}, // R09S = toward Manhattan
+  ],
+};
 const MTA = 'https://api-endpoint.mta.info/Dataservice/mtagtfsfeeds/nyct%2F';
-const LINES = [
-  {name: '7', feed: 'gtfs', stop: '718S', routes: ['7'], cls: 'l7'},
-  {name: 'N/W', feed: 'gtfs-nqrw', stop: 'R09S', routes: ['N', 'W'], cls: 'lnw'},
-];
+const LINES = STATION.lines;
 // Minimal protobuf reader: just enough for GTFS-realtime trip updates.
 function varint(b, i) { let v = 0, m = 1, c; do { c = b[i++]; v += (c & 127) * m; m *= 128; } while (c & 128); return [v, i]; }
 function* fields(b, i = 0, end = b.length) {
@@ -141,4 +148,5 @@ async function subway() {
 
 tick(); setInterval(tick, 1000);
 weather(); setInterval(weather, 15 * 60e3);
+$('station').textContent = `${STATION.name} → ${STATION.to}`;
 subway(); setInterval(subway, 30e3);
