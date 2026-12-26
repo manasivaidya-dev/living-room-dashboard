@@ -5,7 +5,7 @@
     "lint": "eslint app.js && htmlhint index.html"
   },
   "devDependencies": {
-    "@eslint/js": "^9.0.0",
+    "@eslint/js": "^10.0.1",
     "eslint": "^9.0.0",
     "globals": "^15.0.0",
     "htmlhint": "^1.1.4"
