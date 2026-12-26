@@ -18,7 +18,7 @@ The page is static, meaning there is no server of our own to run. No home comput
 |---|---|---|
 | Clock | Time and date, New York time | The TV's clock |
 | Weather | Current conditions, next hours, next days | Open-Meteo (no key needed) |
-| Subway | Next 3 Manhattan-bound 7 and N/W trains at Queensboro Plaza | MTA live feeds (no key needed) |
+| Subway | Next 3 trains per line at a station you choose (kept private, see below) | MTA live feeds (no key needed) |
 | Background | Sky that changes with sunrise and sunset | Calculated in the page |
 | Picture | A gallery image in place of the sky, on request | `gallery.json` and `images/` |
 
@@ -77,7 +77,9 @@ Only pictures in this list can be shown. Use pictures you took or have permissio
 
 ## Subway times
 
-The page reads the MTA's public GTFS-realtime feeds directly (no key, no addresses, no secrets). Queensboro Plaza, Manhattan-bound only: the 7 (stop `718S`) and N/W together (stop `R09S`). Lines and stops are set in `LINES` in `app.js`. Times refresh every 30 seconds.
+The page reads the MTA's public GTFS-realtime feeds directly (no key, no secrets). Times refresh every 30 seconds.
+
+Which station is shown is deliberately **not in this repository**. Open the page once as `<site-url>/#<code>`; the setting is saved in that browser only (localStorage) and the code is removed from the address bar. The format is documented in `app.js`. Without it the panel says "Subway not set up on this device."
 
 ## What is public
 

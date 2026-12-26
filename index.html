@@ -32,9 +32,7 @@
   .big{font-size:9vh;font-weight:200}
   .row{display:flex;justify-content:space-between;padding:.4vh 0}
   .dress{font-size:3.6vh;margin:1vh 0 2vh}
-  .badge{display:inline-block;min-width:9vh;text-align:center;border-radius:5vh;padding:.3vh 1vw;font-weight:700;color:#fff}
-  .l7{background:#b933ad}
-  .lnw{background:#fccc0a;color:#000}
+  .badge{display:inline-block;min-width:9vh;text-align:center;border-radius:5vh;padding:.3vh 1vw;font-weight:700}
   #subway .row{font-size:5vh;padding:1.5vh 0}
   .err{opacity:.7;font-style:italic}
 </style>
@@ -44,7 +42,7 @@
 <main>
   <div id="clock"><div id="time"></div><div id="date"></div></div>
   <section id="weather"><h2>Weather</h2><div id="wx" class="err">Loading…</div></section>
-  <section><h2>Queensboro Plaza → Manhattan</h2><div id="subway" class="err">Loading…</div></section>
+  <section><h2 id="station">Subway</h2><div id="subway" class="err">Loading…</div></section>
 </main>
 <script src="app.js"></script>
 </body>
